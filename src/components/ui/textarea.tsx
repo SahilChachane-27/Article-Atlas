@@ -4,6 +4,7 @@ import {cn} from '@/lib/utils';
 
 const Textarea = React.forwardRef<HTMLTextAreaElement, React.ComponentProps<'textarea'>>(
   ({className, ...props}, ref) => {
+    const { fdprocessedid, ...rest } = props as any;
     return (
       <textarea
         className={cn(
@@ -11,7 +12,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, React.ComponentProps<'tex
           className
         )}
         ref={ref}
-        {...props}
+        {...rest}
       />
     );
   }
