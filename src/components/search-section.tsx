@@ -3,12 +3,12 @@
 import React, { useState, useTransition } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, Loader2 } from 'lucide-react';
+import { Search, Loader2, FilterX } from 'lucide-react';
 import { getArticles, getDistinctJournals, getDistinctYears } from '@/lib/data';
 import type { Article } from '@/lib/types';
 import { ArticleCard } from './article-card';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
 
 interface SearchSectionProps {
   initialArticles: Article[];
@@ -55,10 +55,11 @@ export default function SearchSection({ initialArticles }: SearchSectionProps) {
   };
 
   const onResetFilters = () => {
+    setQuery('');
     setYear('');
     setJournal('');
     startTransition(async () => {
-        const newArticles = await getArticles({ query, limit: 5, page: 1 });
+        const newArticles = await getArticles({ limit: 5, page: 1 });
         setResults(newArticles);
         setHasMore(newArticles.length === 5);
         setPage(1);
@@ -66,58 +67,61 @@ export default function SearchSection({ initialArticles }: SearchSectionProps) {
   }
 
   return (
-    <div className="w-full">
-      <form onSubmit={onFormSubmit}>
-        <div className="flex w-full items-center space-x-2">
-          <Input
-            type="text"
-            placeholder="Search by title, journal, DOI..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="text-base h-12 shadow-md"
-          />
-          <Button type="submit" size="lg" disabled={isPending} className="h-12 shadow-md">
-            {isPending && page === 1 ? (
-              <Loader2 className="animate-spin" />
-            ) : (
-              <Search />
-            )}
-            <span className="sr-only sm:not-sr-only sm:ml-2">Search</span>
-          </Button>
-        </div>
-      </form>
+    <div className="w-full space-y-8">
+      <div className="p-6 sm:p-8 bg-card rounded-2xl shadow-xl border">
+        <form onSubmit={onFormSubmit} className="space-y-6">
+          <div className="flex w-full flex-col sm:flex-row items-center space-y-2 sm:space-y-0 sm:space-x-2">
+            <div className="relative w-full">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+              <Input
+                type="text"
+                placeholder="Search articles by title, journal, or DOI..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="text-base h-14 pl-12 shadow-sm bg-background/50"
+                suppressHydrationWarning
+              />
+            </div>
+            <Button type="submit" size="lg" disabled={isPending} className="h-14 w-full sm:w-auto px-8 shadow-sm">
+              {isPending && page === 1 ? (
+                <Loader2 className="animate-spin" />
+              ) : (
+                <Search className="sm:hidden" />
+              )}
+              <span className="hidden sm:block">Search</span>
+            </Button>
+          </div>
 
-      <Collapsible className="mt-4">
-        <CollapsibleTrigger asChild>
-          <Button variant="link" className="p-0 h-auto">Advanced filters</Button>
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-2 p-4 border rounded-lg bg-card">
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Journal</label>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+              <div className="space-y-2">
+                <Label htmlFor="journal-filter">Filter by Journal</Label>
                 <Select value={journal} onValueChange={setJournal}>
-                    <SelectTrigger><SelectValue placeholder="Filter by journal..." /></SelectTrigger>
+                    <SelectTrigger id="journal-filter"><SelectValue placeholder="All Journals" /></SelectTrigger>
                     <SelectContent>
+                        <SelectItem value="">All Journals</SelectItem>
                         {journals.map(j => <SelectItem key={j} value={j}>{j}</SelectItem>)}
                     </SelectContent>
                 </Select>
               </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Year</label>
+              <div className="space-y-2">
+                <Label htmlFor="year-filter">Filter by Year</Label>
                 <Select value={year} onValueChange={setYear}>
-                    <SelectTrigger><SelectValue placeholder="Filter by year..." /></SelectTrigger>
+                    <SelectTrigger id="year-filter"><SelectValue placeholder="All Years" /></SelectTrigger>
                     <SelectContent>
+                        <SelectItem value="">All Years</SelectItem>
                         {years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
                     </SelectContent>
                 </Select>
               </div>
-              <div className="flex items-end gap-2">
-                 <Button onClick={() => handleSearch(1)} className="w-full">Apply Filters</Button>
-                 <Button onClick={onResetFilters} variant="outline" className="w-full">Reset</Button>
+              <div className="flex items-end">
+                 <Button onClick={onResetFilters} variant="ghost" className="w-full text-muted-foreground hover:bg-muted" type="button">
+                    <FilterX className="mr-2 h-4 w-4" />
+                    Reset All
+                 </Button>
               </div>
-            </div>
-        </CollapsibleContent>
-      </Collapsible>
+          </div>
+        </form>
+      </div>
       
       <div className="mt-8">
         <div className="space-y-4">
@@ -131,14 +135,15 @@ export default function SearchSection({ initialArticles }: SearchSectionProps) {
           </div>
         )}
         {!isPending && results.length === 0 && (
-          <div className="text-center py-10 border-2 border-dashed rounded-lg mt-8">
-            <p className="text-muted-foreground">No articles found. Try a different search.</p>
+          <div className="text-center py-10 border-2 border-dashed rounded-lg mt-8 bg-card/50">
+            <h3 className="text-xl font-semibold">No Articles Found</h3>
+            <p className="text-muted-foreground mt-2">Try adjusting your search or filters.</p>
           </div>
         )}
         {hasMore && (
           <div className="mt-6 text-center">
-            <Button onClick={handleLoadMore} disabled={isPending} variant="outline">
-              {isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading...</> : 'Load More'}
+            <Button onClick={handleLoadMore} disabled={isPending} variant="outline" size="lg">
+              {isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading...</> : 'Load More Articles'}
             </Button>
           </div>
         )}
