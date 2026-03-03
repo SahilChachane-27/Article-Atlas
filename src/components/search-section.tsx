@@ -95,20 +95,20 @@ export default function SearchSection({ initialArticles }: SearchSectionProps) {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
               <div className="space-y-2">
                 <Label htmlFor="journal-filter">Filter by Journal</Label>
-                <Select value={journal} onValueChange={setJournal}>
+                <Select value={journal} onValueChange={(v) => setJournal(v === 'all' ? '' : v)}>
                     <SelectTrigger id="journal-filter"><SelectValue placeholder="All Journals" /></SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="">All Journals</SelectItem>
+                        <SelectItem value="all">All Journals</SelectItem>
                         {journals.map(j => <SelectItem key={j} value={j}>{j}</SelectItem>)}
                     </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="year-filter">Filter by Year</Label>
-                <Select value={year} onValueChange={setYear}>
+                <Select value={year} onValueChange={(v) => setYear(v === 'all' ? '' : v)}>
                     <SelectTrigger id="year-filter"><SelectValue placeholder="All Years" /></SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="">All Years</SelectItem>
+                        <SelectItem value="all">All Years</SelectItem>
                         {years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
                     </SelectContent>
                 </Select>
