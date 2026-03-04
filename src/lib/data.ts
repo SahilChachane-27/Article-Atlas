@@ -1,78 +1,59 @@
 'use server';
 
+import {
+  collection,
+  query,
+  where,
+  getDocs,
+  getDoc,
+  doc,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  limit,
+  QueryConstraint,
+} from 'firebase/firestore';
+import { db } from './firebase';
 import type { Article } from './types';
 
-let articles: Article[] = [
-  {
-    id: '1',
-    paper_title: 'Smart Movable Divider for Ambulance Path Optimization',
-    journal_name: 'International Journal of Recent Advances in Engineering and Technology',
-    volume_no: '14',
-    issue_no: '3s',
-    year_of_publication: 2025,
-    doi: '10.xxxx/ijraet.xxxx',
-    how_to_cite:
-      'Author, A. (2025). Smart Movable Divider for Ambulance Path Optimization. International Journal of Recent Advances in Engineering and Technology, 14(3s). https://doi.org/10.xxxx/ijraet.xxxx',
-  },
-  {
-    id: '2',
-    paper_title: 'The Impact of AI on Modern Software Development',
-    journal_name: 'Journal of Computer Science',
-    volume_no: '42',
-    issue_no: '1',
-    year_of_publication: 2024,
-    doi: '10.xxxx/jcs.2024.123',
-    how_to_cite:
-      'Smith, J. (2024). The Impact of AI on Modern Software Development. Journal of Computer Science, 42(1), 1-15. https://doi.org/10.xxxx/jcs.2024.123',
-  },
-  {
-    id: '3',
-    paper_title: 'Quantum Entanglement and Its Applications in Secure Communication',
-    journal_name: 'Physics Today',
-    year_of_publication: 2023,
-    doi: '10.xxxx/pt.2023.abc',
-    how_to_cite:
-      'Einstein, A. & Podolsky, B. & Rosen, N. (2023). Quantum Entanglement and Its Applications in Secure Communication. Physics Today. https://doi.org/10.xxxx/pt.2023.abc',
-  },
-  {
-    id: '4',
-    paper_title: 'Advances in Renewable Energy Sources',
-    journal_name: 'Energy Science & Engineering',
-    volume_no: '11',
-    issue_no: 'Special Issue',
-    year_of_publication: 2025,
-    how_to_cite:
-      'Doe, J. (2025). Advances in Renewable Energy Sources. Energy Science & Engineering, 11(Special Issue).',
-  },
-  {
-    id: '5',
-    paper_title: 'A Novel Approach to Drug Discovery using Machine Learning',
-    journal_name: 'Nature Biotechnology',
-    volume_no: '39',
-    year_of_publication: 2021,
-    doi: '10.1038/s41587-021-00839-0',
-    how_to_cite: 'Fleming, N. (2021). A Novel Approach to Drug Discovery using Machine Learning. Nature Biotechnology, 39. https://doi.org/10.1038/s41587-021-00839-0'
+const articlesCollection = collection(db, 'articles');
+
+export async function getArticles(
+  options: {
+    query?: string;
+    year?: number;
+    journal?: string;
+    limit?: number;
+    page?: number;
+  } = {}
+): Promise<Article[]> {
+  const constraints: QueryConstraint[] = [];
+
+  if (options.year) {
+    constraints.push(where('year_of_publication', '==', options.year));
   }
-];
+  if (options.journal) {
+    constraints.push(where('journal_name', '==', options.journal));
+  }
 
-let nextId = articles.length + 1;
+  // Note: For compound queries, you may need to create indexes in the Firebase console.
+  // Firestore will provide a link to create them in the error logs if they are missing.
+  const q = query(articlesCollection, ...constraints);
+  const querySnapshot = await getDocs(q);
 
-// Simulate network delay
-const delay = (ms: number) => new Promise(res => setTimeout(res, ms));
+  let allArticles: Article[] = querySnapshot.docs.map((doc) => ({
+    id: doc.id,
+    ...(doc.data() as Omit<Article, 'id'>),
+  }));
 
-export async function getArticles(options: {
-  query?: string;
-  year?: number;
-  journal?: string;
-  limit?: number;
-  page?: number;
-} = {}): Promise<Article[]> {
-  await delay(500);
-  let filteredArticles = [...articles];
+  // Sort by year descending to show newest articles first.
+  allArticles.sort((a, b) => b.year_of_publication - a.year_of_publication);
 
+  // Manual filtering for text search since Firestore doesn't support 'contains' queries.
+  // For a production app with large datasets, a dedicated search service like Algolia is recommended.
   if (options.query) {
     const lowercasedQuery = options.query.toLowerCase();
-    filteredArticles = filteredArticles.filter(
+    allArticles = allArticles.filter(
       (article) =>
         article.paper_title.toLowerCase().includes(lowercasedQuery) ||
         article.journal_name.toLowerCase().includes(lowercasedQuery) ||
@@ -81,70 +62,62 @@ export async function getArticles(options: {
     );
   }
 
-  if (options.year) {
-    filteredArticles = filteredArticles.filter(
-      (article) => article.year_of_publication === options.year
-    );
-  }
-
-  if (options.journal) {
-     const lowercasedJournal = options.journal.toLowerCase();
-    filteredArticles = filteredArticles.filter(
-      (article) => article.journal_name.toLowerCase().includes(lowercasedJournal)
-    );
-  }
-
+  // Manual pagination
   if (options.limit) {
     const page = options.page || 1;
     const start = (page - 1) * options.limit;
     const end = start + options.limit;
-    return filteredArticles.slice(start, end).reverse();
+    return allArticles.slice(start, end);
   }
 
-  return filteredArticles.reverse();
+  return allArticles;
 }
 
 export async function getArticleById(id: string): Promise<Article | null> {
-  await delay(300);
-  const article = articles.find((a) => a.id === id);
-  return article || null;
+  const docRef = doc(db, 'articles', id);
+  const docSnap = await getDoc(docRef);
+
+  if (docSnap.exists()) {
+    return { id: docSnap.id, ...(docSnap.data() as Omit<Article, 'id'>) };
+  } else {
+    return null;
+  }
 }
 
 export async function createArticle(data: Omit<Article, 'id'>): Promise<Article> {
-  await delay(500);
-  const newArticle: Article = {
-    id: String(nextId++),
-    ...data,
-  };
-  articles.push(newArticle);
-  return newArticle;
+  const docRef = await addDoc(articlesCollection, { ...data });
+  return { id: docRef.id, ...data };
 }
 
 export async function updateArticle(id: string, data: Partial<Omit<Article, 'id'>>): Promise<Article | null> {
-  await delay(500);
-  const index = articles.findIndex((a) => a.id === id);
-  if (index !== -1) {
-    articles[index] = { ...articles[index], ...data };
-    return articles[index];
+  const docRef = doc(db, 'articles', id);
+  await updateDoc(docRef, data);
+  const updatedDoc = await getDoc(docRef);
+  if (updatedDoc.exists()) {
+    return { id: updatedDoc.id, ...(updatedDoc.data() as Omit<Article, 'id'>) };
   }
   return null;
 }
 
 export async function deleteArticle(id: string): Promise<boolean> {
-  await delay(500);
-  const initialLength = articles.length;
-  articles = articles.filter((a) => a.id !== id);
-  return articles.length < initialLength;
+  try {
+    const docRef = doc(db, 'articles', id);
+    await deleteDoc(docRef);
+    return true;
+  } catch (error) {
+    console.error('Error deleting article:', error);
+    return false;
+  }
 }
 
 export async function getDistinctJournals(): Promise<string[]> {
-    await delay(100);
-    const journals = new Set(articles.map(a => a.journal_name));
-    return Array.from(journals).sort();
+  const querySnapshot = await getDocs(articlesCollection);
+  const journals = new Set(querySnapshot.docs.map((doc) => doc.data().journal_name as string));
+  return Array.from(journals).sort();
 }
 
 export async function getDistinctYears(): Promise<number[]> {
-    await delay(100);
-    const years = new Set(articles.map(a => a.year_of_publication));
-    return Array.from(years).sort((a,b) => b - a);
+  const querySnapshot = await getDocs(articlesCollection);
+  const years = new Set(querySnapshot.docs.map((doc) => doc.data().year_of_publication as number));
+  return Array.from(years).sort((a, b) => b - a);
 }
