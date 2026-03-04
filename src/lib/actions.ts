@@ -2,6 +2,7 @@
 
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
+import * as xlsx from 'xlsx';
 import {
   createArticle as dbCreateArticle,
   updateArticle as dbUpdateArticle,
@@ -77,30 +78,55 @@ export async function generateCitationAction(input: GenerateArticleCitationInput
   }
 }
 
-export async function bulkAddArticles(csvData: string): Promise<{ success: boolean; message: string; created: number; failed: number }> {
-    const rows = csvData.trim().split('\n').slice(1); // Assume header row
+export async function bulkAddArticles(formData: FormData): Promise<{ success: boolean; message: string; created: number; failed: number }> {
+    const file = formData.get('file') as File;
+    if (!file) {
+        return { success: false, message: 'No file uploaded.', created: 0, failed: 0 };
+    }
+
     let created = 0;
     let failed = 0;
+    let articles: any[] = [];
 
-    for (const row of rows) {
-        const [paper_title, journal_name, volume_no, issue_no, year_of_publication, doi, how_to_cite] = row.split(',').map(s => s.trim());
-        const articleData = {
-            paper_title,
-            journal_name,
-            volume_no,
-            issue_no,
-            year_of_publication: parseInt(year_of_publication, 10),
-            doi,
-            how_to_cite,
+    try {
+        const buffer = await file.arrayBuffer();
+        const workbook = xlsx.read(buffer, { type: 'buffer' });
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+        articles = xlsx.utils.sheet_to_json(worksheet);
+    } catch (error) {
+        return { success: false, message: 'Failed to parse the uploaded file. Make sure it is a valid .xlsx, .xls, or .csv file.', created: 0, failed: 0 };
+    }
+
+    if (articles.length === 0) {
+        return { success: false, message: 'The file is empty or could not be read.', created: 0, failed: 0 };
+    }
+
+    for (const articleData of articles) {
+        const dataToValidate = {
+            paper_title: articleData.paper_title,
+            journal_name: articleData.journal_name,
+            volume_no: articleData.volume_no ? String(articleData.volume_no) : undefined,
+            issue_no: articleData.issue_no ? String(articleData.issue_no) : undefined,
+            year_of_publication: articleData.year_of_publication,
+            doi: articleData.doi,
+            how_to_cite: articleData.how_to_cite,
         };
 
-        const validatedFields = ArticleSchema.safeParse(articleData);
+        const validatedFields = ArticleSchema.safeParse(dataToValidate);
 
         if (validatedFields.success) {
             try {
-                await dbCreateArticle(validatedFields.data);
+                const finalData = {
+                    ...validatedFields.data,
+                    volume_no: validatedFields.data.volume_no || undefined,
+                    issue_no: validatedFields.data.issue_no || undefined,
+                    doi: validatedFields.data.doi || undefined,
+                    how_to_cite: validatedFields.data.how_to_cite || undefined,
+                };
+                await dbCreateArticle(finalData);
                 created++;
-            } catch {
+            } catch (e) {
                 failed++;
             }
         } else {
