@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useFormState, useFormStatus } from 'react-dom';
+import { useEffect, useState, useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -44,7 +44,7 @@ const initialState = {
 function SubmitButton({ isEditing }: { isEditing: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" disabled={pending}>
+    <Button type="submit" disabled={pending} suppressHydrationWarning>
       {pending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
       {isEditing ? 'Save Changes' : 'Create Article'}
     </Button>
@@ -52,7 +52,7 @@ function SubmitButton({ isEditing }: { isEditing: boolean }) {
 }
 
 export default function ArticleForm({ article }: { article?: Article }) {
-  const [formState, formAction] = useFormState(saveArticle, initialState);
+  const [formState, formAction] = useActionState(saveArticle, initialState);
   const [isGenerating, setIsGenerating] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
