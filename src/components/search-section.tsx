@@ -24,6 +24,7 @@ export default function SearchSection({ initialArticles }: SearchSectionProps) {
   const [hasMore, setHasMore] = useState(initialArticles.length > 0);
   const [journals, setJournals] = useState<string[]>([]);
   const [years, setYears] = useState<number[]>([]);
+  const [hasSearched, setHasSearched] = useState(initialArticles.length > 0);
 
   React.useEffect(() => {
     getDistinctJournals().then(setJournals);
@@ -31,6 +32,9 @@ export default function SearchSection({ initialArticles }: SearchSectionProps) {
   }, []);
 
   const handleSearch = (currentPage = 1) => {
+    if (!hasSearched) {
+      setHasSearched(true);
+    }
     startTransition(async () => {
       const newArticles = await getArticles({ 
         query, 
@@ -58,12 +62,10 @@ export default function SearchSection({ initialArticles }: SearchSectionProps) {
     setQuery('');
     setYear('');
     setJournal('');
-    startTransition(async () => {
-        const newArticles = await getArticles({ limit: 5, page: 1 });
-        setResults(newArticles);
-        setHasMore(newArticles.length === 5);
-        setPage(1);
-    });
+    setResults([]);
+    setPage(1);
+    setHasMore(false);
+    setHasSearched(false);
   }
 
   return (
@@ -96,7 +98,7 @@ export default function SearchSection({ initialArticles }: SearchSectionProps) {
               <div className="space-y-2">
                 <Label htmlFor="journal-filter">Filter by Journal</Label>
                 <Select value={journal} onValueChange={(v) => setJournal(v === 'all' ? '' : v)}>
-                    <SelectTrigger id="journal-filter"><SelectValue placeholder="All Journals" /></SelectTrigger>
+                    <SelectTrigger id="journal-filter" suppressHydrationWarning><SelectValue placeholder="All Journals" /></SelectTrigger>
                     <SelectContent>
                         <SelectItem value="all">All Journals</SelectItem>
                         {journals.map(j => <SelectItem key={j} value={j}>{j}</SelectItem>)}
@@ -106,7 +108,7 @@ export default function SearchSection({ initialArticles }: SearchSectionProps) {
               <div className="space-y-2">
                 <Label htmlFor="year-filter">Filter by Year</Label>
                 <Select value={year} onValueChange={(v) => setYear(v === 'all' ? '' : v)}>
-                    <SelectTrigger id="year-filter"><SelectValue placeholder="All Years" /></SelectTrigger>
+                    <SelectTrigger id="year-filter" suppressHydrationWarning><SelectValue placeholder="All Years" /></SelectTrigger>
                     <SelectContent>
                         <SelectItem value="all">All Years</SelectItem>
                         {years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
@@ -124,28 +126,33 @@ export default function SearchSection({ initialArticles }: SearchSectionProps) {
       </div>
       
       <div className="mt-8">
-        <div className="space-y-4">
-          {results.map((article) => (
-            <ArticleCard key={article.id} article={article} />
-          ))}
-        </div>
-        {isPending && page === 1 && results.length === 0 && (
+        {isPending && page === 1 ? (
           <div className="flex justify-center items-center mt-8">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
-        )}
-        {!isPending && results.length === 0 && (
-          <div className="text-center py-10 border-2 border-dashed rounded-lg mt-8 bg-card/50">
-            <h3 className="text-xl font-semibold">No Articles Found</h3>
-            <p className="text-muted-foreground mt-2">Try adjusting your search or filters.</p>
-          </div>
-        )}
-        {hasMore && (
-          <div className="mt-6 text-center">
-            <Button onClick={handleLoadMore} disabled={isPending} variant="outline" size="lg">
-              {isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading...</> : 'Load More Articles'}
-            </Button>
-          </div>
+        ) : (
+          <>
+            <div className="space-y-4">
+              {results.map((article) => (
+                <ArticleCard key={article.id} article={article} />
+              ))}
+            </div>
+
+            {hasSearched && results.length === 0 && (
+              <div className="text-center py-10 border-2 border-dashed rounded-lg mt-8 bg-card/50">
+                <h3 className="text-xl font-semibold">No Articles Found</h3>
+                <p className="text-muted-foreground mt-2">Try adjusting your search or filters.</p>
+              </div>
+            )}
+            
+            {hasMore && (
+              <div className="mt-6 text-center">
+                <Button onClick={handleLoadMore} disabled={isPending} variant="outline" size="lg">
+                  {isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading...</> : 'Load More Articles'}
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>
