@@ -109,50 +109,50 @@ export default function SearchSection({ initialArticles, journals, years }: Sear
         </Button>
       </form>
 
-      {hasSearched && (
-        <div className="mt-8 animate-in fade-in-50 duration-500">
-          <div className="p-6 bg-card/50 rounded-2xl shadow-lg border mb-8">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                    <Label htmlFor="journal-filter" className="text-sm font-medium">Filter by Journal</Label>
-                    <Select value={selectedJournal} onValueChange={handleJournalChange}>
-                        <SelectTrigger id="journal-filter" className="mt-2">
-                            <SelectValue placeholder="All Journals" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All Journals</SelectItem>
-                            {journals.map((journal) => (
-                                <SelectItem key={journal} value={journal}>
-                                    {journal}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </div>
-                <div>
-                    <Label htmlFor="year-filter" className="text-sm font-medium">Filter by Year</Label>
-                    <Select value={selectedYear} onValueChange={handleYearChange}>
-                        <SelectTrigger id="year-filter" className="mt-2">
-                            <SelectValue placeholder="All Years" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All Years</SelectItem>
-                            {years.map((year) => (
-                                <SelectItem key={year} value={String(year)}>
-                                    {year}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </div>
-                <div className="flex items-end">
-                    <Button onClick={handleReset} variant="outline" className="w-full mt-2 md:mt-0">
-                        Reset All
-                    </Button>
-                </div>
+      <div className="p-6 bg-card/50 rounded-2xl shadow-lg border">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+                <Label htmlFor="journal-filter" className="text-sm font-medium">Filter by Journal</Label>
+                <Select value={selectedJournal} onValueChange={handleJournalChange}>
+                    <SelectTrigger id="journal-filter" className="mt-2">
+                        <SelectValue placeholder="All Journals" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Journals</SelectItem>
+                        {journals.map((journal) => (
+                            <SelectItem key={journal} value={journal}>
+                                {journal}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
             </div>
-          </div>
-          
+            <div>
+                <Label htmlFor="year-filter" className="text-sm font-medium">Filter by Year</Label>
+                <Select value={selectedYear} onValueChange={handleYearChange}>
+                    <SelectTrigger id="year-filter" className="mt-2">
+                        <SelectValue placeholder="All Years" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Years</SelectItem>
+                        {years.map((year) => (
+                            <SelectItem key={year} value={String(year)}>
+                                {year}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
+            <div className="flex items-end">
+                <Button onClick={handleReset} variant="outline" className="w-full mt-2 md:mt-0">
+                    Reset All
+                </Button>
+            </div>
+        </div>
+      </div>
+      
+      {hasSearched && (
+        <div className="animate-in fade-in-50 duration-500">
           {isPending && page === 1 ? (
             <div className="flex justify-center items-center py-10">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
