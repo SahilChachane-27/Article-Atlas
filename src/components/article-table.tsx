@@ -33,7 +33,13 @@ import { useToast } from '@/hooks/use-toast';
 import { removeArticle } from '@/lib/actions';
 import type { Article } from '@/lib/types';
 
-export default function ArticleTable({ articles }: { articles: Article[] }) {
+export default function ArticleTable({
+  articles,
+  onArticleDeleted,
+}: {
+  articles: Article[];
+  onArticleDeleted?: () => void;
+}) {
   const { toast } = useToast();
   const [isDeleting, setIsDeleting] = React.useState(false);
   const [articleToDelete, setArticleToDelete] = React.useState<Article | null>(null);
@@ -47,6 +53,7 @@ export default function ArticleTable({ articles }: { articles: Article[] }) {
 
     if (result.success) {
       toast({ title: 'Success', description: 'Article deleted successfully.' });
+      onArticleDeleted?.();
     } else {
       toast({
         title: 'Error',
