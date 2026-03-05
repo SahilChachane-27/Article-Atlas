@@ -29,6 +29,14 @@ export type FormState = {
   success: boolean;
 };
 
+export type BulkUploadState = {
+  success: boolean;
+  message: string;
+  created: number;
+  failed: number;
+};
+
+
 export async function saveArticle(prevState: FormState, formData: FormData): Promise<FormState> {
   const validatedFields = ArticleSchema.safeParse(Object.fromEntries(formData.entries()));
 
@@ -78,10 +86,10 @@ export async function generateCitationAction(input: GenerateArticleCitationInput
   }
 }
 
-export async function bulkAddArticles(formData: FormData): Promise<{ success: boolean; message: string; created: number; failed: number }> {
+export async function bulkAddArticles(prevState: BulkUploadState, formData: FormData): Promise<BulkUploadState> {
     const file = formData.get('file') as File;
-    if (!file) {
-        return { success: false, message: 'No file uploaded.', created: 0, failed: 0 };
+    if (!file || file.size === 0) {
+        return { success: false, message: 'No file was selected or the file is empty.', created: 0, failed: 0 };
     }
 
     let created = 0;

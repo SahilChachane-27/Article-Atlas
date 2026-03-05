@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useActionState, useEffect, useRef } from 'react';
 import { useFormStatus } from 'react-dom';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -20,39 +20,39 @@ function SubmitButton() {
   );
 }
 
+const initialState = {
+  success: false,
+  message: '',
+  created: 0,
+  failed: 0,
+};
+
 export default function BulkUploadPage() {
   const { toast } = useToast();
   const [fileName, setFileName] = useState('');
+  const [formState, formAction] = useActionState(bulkAddArticles, initialState);
+  const formRef = useRef<HTMLFormElement>(null);
 
-  const handleFormAction = async (formData: FormData) => {
-    const file = formData.get('file') as File;
-    if (!file || file.size === 0) {
-      toast({
-        title: 'No File Selected',
-        description: 'Please select an Excel file to upload.',
-        variant: 'destructive',
-      });
-      return;
+  useEffect(() => {
+    // We check for message to ensure this only runs after a form submission.
+    if (formState.message) {
+      if (formState.success) {
+        toast({
+          title: 'Upload Processed',
+          description: formState.message,
+        });
+        formRef.current?.reset();
+        setFileName('');
+      } else {
+        toast({
+          title: 'Upload Failed',
+          description: formState.message,
+          variant: 'destructive',
+        });
+      }
     }
+  }, [formState, toast]);
 
-    const result = await bulkAddArticles(formData);
-
-    if (result.success) {
-      toast({
-        title: 'Upload Processed',
-        description: result.message,
-      });
-      const form = document.getElementById('bulk-upload-form') as HTMLFormElement;
-      form?.reset();
-      setFileName('');
-    } else {
-      toast({
-        title: 'Upload Failed',
-        description: result.message,
-        variant: 'destructive',
-      });
-    }
-  };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -77,7 +77,7 @@ export default function BulkUploadPage() {
         </AlertDescription>
       </Alert>
 
-      <form action={handleFormAction} id="bulk-upload-form">
+      <form action={formAction} ref={formRef}>
         <Card>
           <CardHeader>
             <CardTitle>Excel or CSV File</CardTitle>
@@ -90,7 +90,7 @@ export default function BulkUploadPage() {
                 <label htmlFor="file-upload" className="cursor-pointer text-sm font-medium text-primary hover:underline">
                   Click to upload a file
                 </label>
-                <Input id="file-upload" name="file" type="file" className="sr-only" onChange={handleFileChange} accept=".xlsx, .xls, .csv" />
+                <Input id="file-upload" name="file" type="file" className="sr-only" onChange={handleFileChange} accept=".xlsx, .xls, .csv" required />
                 <p className="text-sm text-muted-foreground">
                   {fileName || 'No file selected. Supported formats: .xlsx, .xls, .csv'}
                 </p>
