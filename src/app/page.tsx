@@ -1,7 +1,13 @@
+'use server';
+
 import { BookMarked } from 'lucide-react';
 import SearchSection from '@/components/search-section';
+import { getDistinctJournals, getDistinctYears } from '@/lib/data';
 
 export default async function Home() {
+  const journals = await getDistinctJournals();
+  const years = await getDistinctYears();
+
   return (
     <div className="flex flex-col min-h-screen">
       <div className="absolute inset-0 -z-10 h-full w-full bg-background bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]"></div>
@@ -23,7 +29,7 @@ export default async function Home() {
               Your gateway to a universe of research. Powerful, fast, and intuitive search.
             </p>
           </div>
-          <SearchSection initialArticles={[]} />
+          <SearchSection initialArticles={[]} journals={journals} years={years} />
         </div>
       </main>
       <footer className="w-full py-4 text-center text-sm text-muted-foreground">

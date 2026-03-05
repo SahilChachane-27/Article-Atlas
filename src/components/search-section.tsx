@@ -7,50 +7,83 @@ import { Search, Loader2 } from 'lucide-react';
 import { getArticles } from '@/lib/data';
 import type { Article } from '@/lib/types';
 import { ArticleCard } from './article-card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
 
 interface SearchSectionProps {
   initialArticles: Article[];
+  journals: string[];
+  years: number[];
 }
 
-export default function SearchSection({ initialArticles }: SearchSectionProps) {
+export default function SearchSection({ initialArticles, journals, years }: SearchSectionProps) {
   const [isPending, startTransition] = useTransition();
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<Article[]>([]);
+  const [results, setResults] = useState<Article[]>(initialArticles);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
+  const [selectedJournal, setSelectedJournal] = useState('all');
+  const [selectedYear, setSelectedYear] = useState('all');
 
-  const handleSearch = (currentPage = 1) => {
-    if (!hasSearched) {
-      setHasSearched(true);
-    }
+  const performSearch = (
+    searchPage: number,
+    searchParams: { query: string; journal: string; year: string }
+  ) => {
+    if (!hasSearched) setHasSearched(true);
+
     startTransition(async () => {
       const newArticles = await getArticles({
-        query,
+        query: searchParams.query,
         limit: 5,
-        page: currentPage,
+        page: searchPage,
+        journal: searchParams.journal === 'all' ? undefined : searchParams.journal,
+        year: searchParams.year === 'all' ? undefined : Number(searchParams.year),
       });
-      setResults((prev) => (currentPage === 1 ? newArticles : [...prev, ...newArticles]));
+      setResults(prev => (searchPage === 1 ? newArticles : [...prev, ...newArticles]));
       setHasMore(newArticles.length === 5);
-      setPage(currentPage);
+      setPage(searchPage);
     });
   };
 
-  const handleLoadMore = () => {
-    handleSearch(page + 1);
+  const triggerNewSearch = (params: { query: string; journal: string; year: string }) => {
+    setPage(1);
+    performSearch(1, params);
   };
 
   const onFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    triggerNewSearch({ query, journal: selectedJournal, year: selectedYear });
+  };
+
+  const handleLoadMore = () => {
+    performSearch(page + 1, { query, journal: selectedJournal, year: selectedYear });
+  };
+
+  const handleJournalChange = (journal: string) => {
+    setSelectedJournal(journal);
+    triggerNewSearch({ query, journal, year: selectedYear });
+  };
+
+  const handleYearChange = (year: string) => {
+    setSelectedYear(year);
+    triggerNewSearch({ query, journal: selectedJournal, year });
+  };
+  
+  const handleReset = () => {
+    setQuery('');
+    setSelectedJournal('all');
+    setSelectedYear('all');
     setResults([]);
     setPage(1);
-    handleSearch(1);
+    setHasSearched(false);
+    setHasMore(false);
   };
 
   return (
     <div className="w-full space-y-8">
       <div className="p-6 sm:p-8 bg-card rounded-2xl shadow-xl border">
-        <form onSubmit={onFormSubmit} className="space-y-6">
+        <form onSubmit={onFormSubmit} className="space-y-4">
           <div className="flex w-full flex-col sm:flex-row items-center space-y-2 sm:space-y-0 sm:space-x-2">
             <div className="relative w-full">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
@@ -73,6 +106,47 @@ export default function SearchSection({ initialArticles }: SearchSectionProps) {
             </Button>
           </div>
         </form>
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
+            <div>
+                <Label htmlFor="journal-filter" className="text-sm font-medium">Filter by Journal</Label>
+                <Select value={selectedJournal} onValueChange={handleJournalChange}>
+                    <SelectTrigger id="journal-filter" className="mt-2">
+                        <SelectValue placeholder="All Journals" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Journals</SelectItem>
+                        {journals.map((journal) => (
+                            <SelectItem key={journal} value={journal}>
+                                {journal}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
+            <div>
+                <Label htmlFor="year-filter" className="text-sm font-medium">Filter by Year</Label>
+                <Select value={selectedYear} onValueChange={handleYearChange}>
+                    <SelectTrigger id="year-filter" className="mt-2">
+                        <SelectValue placeholder="All Years" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Years</SelectItem>
+                        {years.map((year) => (
+                            <SelectItem key={year} value={String(year)}>
+                                {year}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
+            <div className="flex items-end">
+                <Button onClick={handleReset} variant="outline" className="w-full mt-2 md:mt-0">
+                    Reset All
+                </Button>
+            </div>
+        </div>
+
       </div>
 
       <div className="mt-8">
@@ -91,7 +165,7 @@ export default function SearchSection({ initialArticles }: SearchSectionProps) {
             {hasSearched && results.length === 0 && (
               <div className="text-center py-10 border-2 border-dashed rounded-lg mt-8 bg-card/50">
                 <h3 className="text-xl font-semibold">No Articles Found</h3>
-                <p className="text-muted-foreground mt-2">Try adjusting your search.</p>
+                <p className="text-muted-foreground mt-2">Try adjusting your search or filters.</p>
               </div>
             )}
 
