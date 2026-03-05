@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { BookMarked, LayoutDashboard, LogOut, Plus, Upload } from 'lucide-react';
+import { useAuth } from '@/firebase';
 
 import {
   SidebarHeader,
@@ -11,6 +12,8 @@ import {
   SidebarMenuButton,
   SidebarFooter,
 } from '@/components/ui/sidebar';
+import { useToast } from '@/hooks/use-toast';
+
 
 const links = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -20,6 +23,20 @@ const links = [
 
 export function AdminNav() {
   const pathname = usePathname();
+  const router = useRouter();
+  const auth = useAuth();
+  const { toast } = useToast();
+
+  const handleLogout = async () => {
+    try {
+      await auth.signOut();
+      toast({ title: 'Success', description: 'Logged out successfully.' });
+      router.push('/admin/login');
+    } catch (error: any) {
+      toast({ title: 'Error', description: 'Failed to log out.', variant: 'destructive' });
+    }
+  };
+
   return (
     <>
       <SidebarHeader>
@@ -45,11 +62,9 @@ export function AdminNav() {
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild>
-              <Link href="/admin/login">
-                <LogOut />
-                <span>Logout</span>
-              </Link>
+            <SidebarMenuButton onClick={handleLogout}>
+              <LogOut />
+              <span>Logout</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

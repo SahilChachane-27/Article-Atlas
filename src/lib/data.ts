@@ -13,7 +13,7 @@ import {
   limit,
   QueryConstraint,
 } from 'firebase/firestore';
-import { db } from './firebase';
+import { db } from '@/firebase';
 import type { Article } from './types';
 
 const articlesCollection = collection(db, 'articles');
