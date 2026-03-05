@@ -114,7 +114,7 @@ export default function SearchSection({ initialArticles, journals, years }: Sear
             <div>
                 <Label htmlFor="journal-filter" className="text-sm font-medium">Filter by Journal</Label>
                 <Select value={selectedJournal} onValueChange={handleJournalChange}>
-                    <SelectTrigger id="journal-filter" className="mt-2">
+                    <SelectTrigger id="journal-filter" className="mt-2 rounded-full h-11">
                         <SelectValue placeholder="All Journals" />
                     </SelectTrigger>
                     <SelectContent>
@@ -130,7 +130,7 @@ export default function SearchSection({ initialArticles, journals, years }: Sear
             <div>
                 <Label htmlFor="year-filter" className="text-sm font-medium">Filter by Year</Label>
                 <Select value={selectedYear} onValueChange={handleYearChange}>
-                    <SelectTrigger id="year-filter" className="mt-2">
+                    <SelectTrigger id="year-filter" className="mt-2 rounded-full h-11">
                         <SelectValue placeholder="All Years" />
                     </SelectTrigger>
                     <SelectContent>
@@ -144,7 +144,7 @@ export default function SearchSection({ initialArticles, journals, years }: Sear
                 </Select>
             </div>
             <div className="flex items-end">
-                <Button onClick={handleReset} variant="outline" className="w-full mt-2 md:mt-0">
+                <Button onClick={handleReset} variant="outline" className="w-full mt-2 md:mt-0 rounded-full h-11">
                     Reset All
                 </Button>
             </div>
