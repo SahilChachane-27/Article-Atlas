@@ -87,29 +87,29 @@ export default function SearchSection({ initialArticles, journals, years }: Sear
 
   return (
     <div className="w-full space-y-8">
-      <form onSubmit={onFormSubmit} className="flex w-full items-center space-x-2">
-        <div className="relative w-full">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-          <Input
-            type="text"
-            placeholder="Search for articles and press Enter..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="text-base h-14 pl-12 rounded-full shadow-lg border-transparent focus:border-primary bg-card"
-            suppressHydrationWarning
-          />
-        </div>
-        <Button type="submit" size="icon" disabled={isPending && page === 1} className="h-14 w-14 rounded-full shadow-lg shrink-0" suppressHydrationWarning>
-            {isPending && page === 1 ? (
-                <Loader2 className="animate-spin" />
-            ) : (
-                <Search />
-            )}
-            <span className="sr-only">Search</span>
-        </Button>
-      </form>
+      <div className="p-6 bg-card/50 rounded-2xl shadow-lg border space-y-4">
+        <form onSubmit={onFormSubmit} className="flex w-full items-center space-x-2">
+            <div className="relative w-full">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <Input
+                type="text"
+                placeholder="Search for articles..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="text-base h-14 pl-12 rounded-full shadow-lg border-transparent focus:border-primary bg-card"
+                suppressHydrationWarning
+            />
+            </div>
+            <Button type="submit" size="icon" disabled={isPending && page === 1} className="h-14 w-14 rounded-full shadow-lg shrink-0" suppressHydrationWarning>
+                {isPending && page === 1 ? (
+                    <Loader2 className="animate-spin" />
+                ) : (
+                    <Search />
+                )}
+                <span className="sr-only">Search</span>
+            </Button>
+        </form>
 
-      <div className="p-6 bg-card/50 rounded-2xl shadow-lg border">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
                 <Label htmlFor="journal-filter" className="text-sm font-medium">Filter by Journal</Label>
