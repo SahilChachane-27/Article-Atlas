@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useActionState } from 'react';
+import { useEffect, useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { useForm, FormProvider } from 'react-hook-form';
@@ -19,9 +19,9 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
-import { saveArticle, generateCitationAction } from '@/lib/actions';
+import { saveArticle } from '@/lib/actions';
 import type { Article } from '@/lib/types';
-import { Loader2, Wand2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 const ArticleFormSchema = z.object({
   id: z.string().optional(),
@@ -53,7 +53,6 @@ function SubmitButton({ isEditing }: { isEditing: boolean }) {
 
 export default function ArticleForm({ article }: { article?: Article }) {
   const [formState, formAction] = useActionState(saveArticle, initialState);
-  const [isGenerating, setIsGenerating] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
 
@@ -70,8 +69,6 @@ export default function ArticleForm({ article }: { article?: Article }) {
     },
   });
 
-  const { watch } = form;
-
   useEffect(() => {
     if (formState.message) {
       if (formState.success) {
@@ -86,37 +83,6 @@ export default function ArticleForm({ article }: { article?: Article }) {
       }
     }
   }, [formState, router, toast]);
-
-  const handleGenerateCitation = async () => {
-    const data = {
-      paper_title: watch('paper_title'),
-      journal_name: watch('journal_name'),
-      volume_no: watch('volume_no') || undefined,
-      issue_no: watch('issue_no') || undefined,
-      year_of_publication: watch('year_of_publication'),
-      doi: watch('doi') || undefined,
-    };
-
-    if (!data.paper_title || !data.journal_name || !data.year_of_publication) {
-      toast({
-        title: 'Missing Information',
-        description: 'Title, Journal, and Year are required to generate a citation.',
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    setIsGenerating(true);
-    const result = await generateCitationAction(data);
-    setIsGenerating(false);
-
-    if (result.howToCite) {
-      form.setValue('how_to_cite', result.howToCite);
-      toast({ title: 'Success', description: 'Citation generated.' });
-    } else {
-      toast({ title: 'Error', description: result.error, variant: 'destructive' });
-    }
-  };
 
   return (
     <FormProvider {...form}>
@@ -221,13 +187,7 @@ export default function ArticleForm({ article }: { article?: Article }) {
               name="how_to_cite"
               render={({ field }) => (
                 <FormItem>
-                  <div className="flex items-center justify-between">
-                    <FormLabel>How to Cite</FormLabel>
-                    <Button type="button" variant="ghost" size="sm" onClick={handleGenerateCitation} disabled={isGenerating}>
-                      {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
-                      Generate with AI
-                    </Button>
-                  </div>
+                  <FormLabel>How to Cite</FormLabel>
                   <FormControl>
                     <Textarea placeholder="A professionally formatted citation..." {...field} rows={4} />
                   </FormControl>
