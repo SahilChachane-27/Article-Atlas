@@ -1,7 +1,6 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -28,9 +27,15 @@ export default function LoginPage() {
       router.push('/admin/dashboard');
     } catch (error: any) {
       console.error(error);
+      let description = 'An unexpected error occurred. Please try again.';
+      if (error.code === 'auth/invalid-credential') {
+        description = 'Invalid email or password. Please check your credentials and try again.';
+      } else {
+        description = error.message || description;
+      }
       toast({
         title: 'Login Failed',
-        description: error.message || 'Please check your credentials and try again.',
+        description,
         variant: 'destructive',
       });
     } finally {
@@ -61,7 +66,7 @@ export default function LoginPage() {
                 </div>
                 <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
               </div>
-              <Button type="submit" className="w-full" disabled={loading}>
+              <Button type="submit" className="w-full" disabled={loading} suppressHydrationWarning>
                 {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Sign in'}
               </Button>
             </div>
